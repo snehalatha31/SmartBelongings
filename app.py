@@ -2,6 +2,7 @@
 import streamlit as st
 
 from database.db_connection import get_connection
+from database.db_setup import create_database
 from backend.auth import register_user, login_user
 from frontend.chatbot_ui import show_chatbot
 
@@ -18,11 +19,23 @@ st.set_page_config(
 
 
 # ==========================================
-# 2. LOAD CUSTOM CSS
+# 2. DATABASE INITIALIZATION
 # ==========================================
 
 try:
-    with open("frontend/static/style.css") as f:
+    create_database()
+except Exception as e:
+    st.error("Database initialization failed.")
+    st.error(str(e))
+    st.stop()
+
+
+# ==========================================
+# 3. LOAD CUSTOM CSS
+# ==========================================
+
+try:
+    with open("frontend/static/style.css", encoding="utf-8") as f:
         css = f.read()
 
     st.markdown(
@@ -35,7 +48,7 @@ except FileNotFoundError:
 
 
 # ==========================================
-# 3. AUTHENTICATION
+# 4. AUTHENTICATION
 # ==========================================
 
 if "user_id" not in st.session_state:
@@ -49,11 +62,16 @@ if "user_id" not in st.session_state:
         horizontal=True
     )
 
+    # --------------------------------------
+    # LOGIN
+    # --------------------------------------
+
     if auth_option == "Login":
 
         st.header("Login")
 
         username = st.text_input("Username")
+
         password = st.text_input(
             "Password",
             type="password"
@@ -65,32 +83,45 @@ if "user_id" not in st.session_state:
                 st.warning("Please enter username and password.")
 
             else:
-                success, user, message = login_user(
-                    username.strip(),
-                    password
-                )
 
-                if success:
+                try:
+                    success, user, message = login_user(
+                        username.strip(),
+                        password
+                    )
 
-                    st.session_state.user_id = user["user_id"]
-                    st.session_state.username = user["username"]
+                    if success:
 
-                    st.success(message)
-                    st.rerun()
+                        st.session_state.user_id = user["user_id"]
+                        st.session_state.username = user["username"]
 
-                else:
-                    st.error(message)
+                        st.success(message)
+                        st.rerun()
+
+                    else:
+                        st.error(message)
+
+                except Exception as e:
+                    st.error("Login failed. Please try again.")
+                    st.error(str(e))
+
+    # --------------------------------------
+    # REGISTRATION
+    # --------------------------------------
 
     else:
 
         st.header("Create New Account")
 
         new_username = st.text_input("Choose Username")
+
         email = st.text_input("Email Address")
+
         new_password = st.text_input(
             "Create Password",
             type="password"
         )
+
         confirm_password = st.text_input(
             "Confirm Password",
             type="password"
@@ -109,24 +140,30 @@ if "user_id" not in st.session_state:
 
             else:
 
-                success, message = register_user(
-                    new_username.strip(),
-                    email.strip(),
-                    new_password
-                )
+                try:
+                    success, message = register_user(
+                        new_username.strip(),
+                        email.strip(),
+                        new_password
+                    )
 
-                if success:
-                    st.success(message)
-                    st.info("Please go to Login and sign in.")
+                    if success:
 
-                else:
-                    st.error(message)
+                        st.success(message)
+                        st.info("Please go to Login and sign in.")
+
+                    else:
+                        st.error(message)
+
+                except Exception as e:
+                    st.error("Registration failed.")
+                    st.error(str(e))
 
     st.stop()
 
 
 # ==========================================
-# 4. GET LOGGED-IN USER
+# 5. GET LOGGED-IN USER
 # ==========================================
 
 user_id = st.session_state.user_id
@@ -134,7 +171,7 @@ username = st.session_state.username
 
 
 # ==========================================
-# 5. SIDEBAR NAVIGATION
+# 6. SIDEBAR NAVIGATION
 # ==========================================
 
 st.sidebar.title("SmartBelongings")
@@ -163,10 +200,11 @@ menu = st.sidebar.selectbox(
 
 
 # ==========================================
-# 6. APPLICATION TITLE
+# 7. APPLICATION TITLE
 # ==========================================
 
 st.title("📦 SmartBelongings")
+
 st.subheader("Your Personal Belongings Finder")
 
 st.write(
@@ -175,7 +213,7 @@ st.write(
 
 
 # ==========================================
-# 7. HOME DASHBOARD
+# 8. HOME DASHBOARD
 # ==========================================
 
 if menu == "Home":
@@ -242,7 +280,7 @@ if menu == "Home":
 
 
 # ==========================================
-# 8. ADD ITEM
+# 9. ADD ITEM
 # ==========================================
 
 elif menu == "Add Item":
@@ -306,6 +344,7 @@ elif menu == "Add Item":
                     )
 
             except Exception as e:
+
                 if conn is not None:
                     conn.rollback()
 
@@ -318,7 +357,7 @@ elif menu == "Add Item":
 
 
 # ==========================================
-# 9. SEARCH ITEM
+# 10. SEARCH ITEM
 # ==========================================
 
 elif menu == "Search Item":
@@ -371,7 +410,7 @@ elif menu == "Search Item":
 
 
 # ==========================================
-# 10. UPDATE LOCATION
+# 11. UPDATE LOCATION
 # ==========================================
 
 elif menu == "Update Location":
@@ -460,7 +499,7 @@ elif menu == "Update Location":
 
 
 # ==========================================
-# 11. LOCATION HISTORY
+# 12. LOCATION HISTORY
 # ==========================================
 
 elif menu == "Location History":
@@ -518,7 +557,7 @@ elif menu == "Location History":
 
 
 # ==========================================
-# 12. CHATBOT
+# 13. CHATBOT
 # ==========================================
 
 elif menu == "Chatbot":

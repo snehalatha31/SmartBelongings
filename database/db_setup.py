@@ -1,15 +1,13 @@
 
-import sqlite3
+from database.db_connection import get_connection
 
 
 def create_database():
 
-    conn = sqlite3.connect("database/belongings.db")
-    conn.execute("PRAGMA foreign_keys = ON")
-
+    conn = get_connection()
     cursor = conn.cursor()
 
-    # Users table for authentication
+    # Users table
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -33,7 +31,7 @@ def create_database():
         )
     """)
 
-    # Add user_id only if it does not already exist
+    # Add user_id column if missing
     cursor.execute("PRAGMA table_info(items)")
     columns = [column[1] for column in cursor.fetchall()]
 
@@ -59,7 +57,6 @@ def create_database():
     conn.close()
 
     print("Database and tables created successfully!")
-    print("Authentication database structure is ready!")
 
 
 if __name__ == "__main__":
