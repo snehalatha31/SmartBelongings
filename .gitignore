@@ -1,0 +1,30 @@
+
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# IDE settings
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# SQLite database files (personal data)
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+*.db-journal
+
+# Local testing files
+/test_auth.py
+/check_database.py
