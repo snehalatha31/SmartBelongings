@@ -43,6 +43,10 @@ def verify_password(password, salt, stored_hash):
 # Register a new user
 def register_user(username, email, password):
 
+    # Remove unwanted spaces
+    username = username.strip()
+    email = email.strip().lower()
+
     if not username or not email or not password:
         return False, "All fields are required."
 
@@ -56,9 +60,29 @@ def register_user(username, email, password):
     try:
         cursor = conn.cursor()
 
+        # Check whether username already exists
+        cursor.execute(
+            "SELECT id FROM users WHERE LOWER(username) = LOWER(?)",
+            (username,)
+        )
+
+        if cursor.fetchone():
+            return False, "Username already exists. Please choose another."
+
+        # Check whether email already exists
+        cursor.execute(
+            "SELECT id FROM users WHERE LOWER(email) = LOWER(?)",
+            (email,)
+        )
+
+        if cursor.fetchone():
+            return False, "Email already exists. Please use another email."
+
+        # Check first registered user
         cursor.execute("SELECT COUNT(*) FROM users")
         is_first_user = cursor.fetchone()[0] == 0
 
+        # Insert new user
         cursor.execute("""
             INSERT INTO users
             (username, email, password_salt, password_hash)
@@ -67,7 +91,7 @@ def register_user(username, email, password):
 
         user_id = cursor.lastrowid
 
-        # Assign existing belongings to the first registered user
+        # Assign existing belongings to first user
         if is_first_user:
             cursor.execute("""
                 UPDATE items
@@ -79,12 +103,16 @@ def register_user(username, email, password):
 
         return True, "Registration successful!"
 
-    except sqlite3.IntegrityError:
+    except sqlite3.IntegrityError as e:
+
         conn.rollback()
-        return False, "Username or email already exists."
+
+        return False, f"Database constraint error: {e}"
 
     except Exception as e:
+
         conn.rollback()
+
         return False, f"Registration failed: {e}"
 
     finally:
@@ -94,6 +122,8 @@ def register_user(username, email, password):
 # Login an existing user
 def login_user(username, password):
 
+    username = username.strip()
+
     conn = get_connection()
 
     try:
@@ -102,7 +132,7 @@ def login_user(username, password):
         cursor.execute("""
             SELECT id, username, password_salt, password_hash
             FROM users
-            WHERE username = ?
+            WHERE LOWER(username) = LOWER(?)
         """, (username,))
 
         user = cursor.fetchone()
